@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #f7f3ee; --card: #fff; --ink: #1f2a24; --muted: #6b746e; --line: #e6e0d8;
+    --green: #1f6b45; --green-soft: #e3f0e8; --red: #b3261e; --red-soft: #fbe9e7; --gold: #b7862b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 14px 110px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 0 8px; }
+  .top { display: flex; align-items: center; gap: 10px; }
+  h1 { font-size: 20px; margin: 0; flex: 1; min-width: 0; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  select.year { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 6px 8px; }
+  .iconbtn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; width: 38px; height: 36px; }
+
+  .progress { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .progress .line { display: flex; justify-content: space-between; align-items: baseline; }
+  .progress .big { font-size: 20px; font-weight: 650; }
+  .progress .pct { color: var(--green); font-weight: 650; }
+  .bar { height: 10px; border-radius: 6px; background: #ece7df; margin-top: 8px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--green); border-radius: 6px; transition: width .3s; }
+
+  .tabs { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
+  .tab { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+  .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tab .n { opacity: .65; margin-left: 4px; }
+  .search { width: 100%; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; background: var(--card); }
+
+  ul.list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+  .check { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #c9c2b8; background: #fff;
+    display: grid; place-items: center; color: transparent; font-size: 18px; font-weight: 700; }
+  .check.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .info { flex: 1; min-width: 0; cursor: pointer; }
+  .name { font-weight: 600; }
+  .item.sent .name { color: var(--muted); }
+  .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badges { display: flex; gap: 4px; flex: none; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-weight: 600; }
+  .badge.skip { background: #f0ebe3; color: var(--muted); }
+  .details { border-top: 1px solid var(--line); padding: 10px 12px 12px 58px; font-size: 14px; }
+  .details.editing { padding-left: 12px; }
+  textarea.field { resize: vertical; font: inherit; }
+  .details .addr { white-space: pre-line; -webkit-user-select: all; user-select: all; margin-bottom: 4px; }
+  .details .meta { color: var(--muted); margin-bottom: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 11px; font-size: 14px; }
+  .btn.on { background: var(--green-soft); border-color: #b9d8c5; color: var(--green); }
+  .btn.danger { color: var(--red); }
+  .btn.danger.armed { background: var(--red); color: #fff; border-color: var(--red); }
+  .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+
+  .fab { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 6;
+    border: 0; border-radius: 999px; background: var(--green); color: #fff; padding: 13px 20px; font-weight: 650;
+    box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+
+  .stats h2 { font-size: 17px; margin: 18px 0 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .tile .v { font-size: 26px; font-weight: 700; }
+  .tile .k { color: var(--muted); font-size: 13px; }
+  .hist { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; }
+  .hrow { display: grid; grid-template-columns: 48px 1fr 92px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .hrow:last-child { border-bottom: 0; }
+  .hrow .bar { margin: 0; }
+  .hrow .num { text-align: right; color: var(--muted); }
+
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--bg); width: 100%; max-width: 640px; max-height: 85vh; max-height: 85dvh; overflow: auto; border-radius: 18px 18px 0 0;
+    padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet h3 { margin: 0 0 10px; padding: 14px 0 8px; display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; background: var(--bg); z-index: 1; }
+  .sheet h3 .btn { min-height: 44px; min-width: 76px; }
+  .sheet .cancel { width: 100%; margin-top: 12px; padding: 11px; }
+  .seg { display: flex; background: #ece7df; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 7px; border-radius: 8px; font-size: 14px; }
+  .seg button.on { background: #fff; font-weight: 600; }
+  .field { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; background: #fff; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .result { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin-bottom: 6px; }
+  .result .info { cursor: default; }
+
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom));
+    background: var(--ink); color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 14px; z-index: 20; max-width: 90%; }
+  .toast.err { background: var(--red); }
+  .loading { text-align: center; color: var(--muted); padding: 60px 0; }
+  .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
+  .foot a { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <h1>🎄 Cards</h1>
+      <select class="year" id="year" aria-label="Year"></select>
+      <button class="iconbtn" id="viewBtn" aria-label="Show stats">📊</button>
+      <button class="iconbtn" id="refreshBtn" aria-label="Refresh from Google Contacts">↻</button>
+    </div>
+    <div class="progress" id="progress"></div>
+    <div id="listControls">
+      <div class="tabs" id="tabs"></div>
+      <input class="search" id="search" type="search" placeholder="Search names or towns" autocomplete="off">
+    </div>
+  </header>
+  <main id="main"><div class="loading">Loading your list…</div></main>
+</div>
+<button class="fab" id="addBtn">+ Add</button>
+<div id="sheetHost"></div>
+<div id="toastHost"></div>
+
+<script>
+const KEY = <?!= JSON.stringify(key) ?>;
+
+const S = { data: null, filter: 'todo', q: '', view: 'list', open: {}, armed: null, year: null, editing: null };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function call(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(e))[fn](KEY, ...args);
+  });
+}
+
+function toast(msg, err) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (err ? ' err' : '');
+  t.textContent = msg;
+  $('toastHost').appendChild(t);
+  setTimeout(() => t.remove(), err ? 4500 : 2200);
+}
+const fail = (e) => toast((e && e.message) || 'Something went wrong', true);
+
+async function load(refresh) {
+  try {
+    S.data = await call('apiGetData', S.year, !!refresh);
+    S.year = S.data.year;
+    render();
+    if (refresh) toast('Synced with Google Contacts');
+  } catch (e) {
+    $('main').innerHTML = '<div class="empty">Couldn’t load the list.<br>' + esc(e && e.message) + '</div>';
+  }
+}
+
+// ---------- derived numbers ----------
+function counts() {
+  const c = S.data.contacts;
+  const active = c.filter((x) => !x.skipped);
+  const sent = active.filter((x) => x.sent).length;
+  return {
+    onList: active.length, sent, todo: active.length - sent,
+    received: c.filter((x) => x.received).length,
+    skipped: c.length - active.length, all: c.length,
+    pct: active.length ? Math.round((sent / active.length) * 100) : 0
+  };
+}
+
+function town(addr) {
+  const parts = String(addr || '').split(/\n|,/).map((s) => s.trim()).filter(Boolean);
+  return parts.length > 1 ? parts.slice(1, 3).join(', ') : (parts[0] || '');
+}
+
+// ---------- rendering ----------
+function render() {
+  const d = S.data, k = counts();
+  $('year').innerHTML = d.years.map((y) => `<option value="${y}" ${y === d.year ? 'selected' : ''}>${y}</option>`).join('');
+  $('progress').innerHTML = `
+    <div class="line"><span class="big">${k.sent} of ${k.onList} sent</span><span class="pct">${k.pct}%</span></div>
+    <div class="bar"><div style="width:${k.pct}%"></div></div>`;
+  $('viewBtn').textContent = S.view === 'list' ? '📊' : '☰';
+  $('viewBtn').setAttribute('aria-label', S.view === 'list' ? 'Show stats' : 'Show list');
+  $('listControls').style.display = S.view === 'list' ? '' : 'none';
+  $('addBtn').style.display = S.view === 'list' && d.isCurrent ? '' : 'none';
+  $('refreshBtn').style.display = d.isCurrent ? '' : 'none';
+  if (S.view === 'stats') return renderStats(k);
+
+  const tabs = [['todo', 'To send', k.todo], ['sent', 'Sent', k.sent], ['skipped', 'Skipping', k.skipped], ['all', 'All', k.all]];
+  $('tabs').innerHTML = tabs.map(([id, label, n]) =>
+    `<button class="tab ${S.filter === id ? 'on' : ''}" data-filter="${id}">${label}<span class="n">${n}</span></button>`).join('');
+
+  const q = S.q.trim().toLowerCase();
+  const rows = d.contacts.filter((c) => {
+    if (S.filter === 'todo' && (c.sent || c.skipped)) return false;
+    if (S.filter === 'sent' && !c.sent) return false;
+    if (S.filter === 'skipped' && !c.skipped) return false;
+    return !q || (c.name + ' ' + c.address).toLowerCase().includes(q);
+  });
+
+  if (!rows.length) {
+    const msg = q ? 'No matches.' : S.filter === 'todo' && k.onList ? '🎉 Every card is sent!' : 'Nobody here yet.';
+    $('main').innerHTML = `<div class="empty">${msg}</div>`;
+    return;
+  }
+  $('main').innerHTML = '<ul class="list">' + rows.map(itemHtml).join('') + '</ul>' + footHtml();
+}
+
+function itemHtml(c) {
+  const open = S.open[c.id];
+  const badges = (c.received ? '<span class="badge">Got theirs</span>' : '') + (c.skipped ? '<span class="badge skip">Skipping</span>' : '');
+  const armed = S.armed === c.id;
+  return `<li class="item ${c.sent ? 'sent' : ''}" data-id="${esc(c.id)}">
+    <div class="row">
+      <button class="check ${c.sent ? 'on' : ''}" data-act="sent" aria-label="${c.sent ? 'Mark not sent' : 'Mark sent'}">✓</button>
+      <div class="info" data-act="open">
+        <div class="name">${esc(c.name || '(no name)')}</div>
+        <div class="sub">${esc(town(c.address) || 'No address')}</div>
+      </div>
+      <div class="badges">${badges}</div>
+    </div>
+    ${open && S.editing === c.id ? editHtml(c) : open ? `<div class="details">
+      <div class="addr">${c.address ? esc(c.address) : '<span class="meta">No address in Google Contacts</span>'}</div>
+      <div class="meta"></div>
+      <div class="actions">
+        <button class="btn ${c.received ? 'on' : ''}" data-act="received">${c.received ? '✓ Got their card' : 'Got their card'}</button>
+        ${S.data.isCurrent ? `<button class="btn" data-act="edit">Edit name or address</button>` : ''}
+        <button class="btn ${c.skipped ? 'on' : ''}" data-act="skipped">${c.skipped ? '✓ Skipping this year' : 'Skip this year'}</button>
+        ${S.data.isCurrent ? `<button class="btn danger ${armed ? 'armed' : ''}" data-act="remove">${armed ? 'Tap again to remove' : 'Remove from list'}</button>` : ''}
+      </div>
+    </div>` : ''}
+  </li>`;
+}
+
+function editHtml(c) {
+  const a = c.addr || {};
+  // People saved with only one name box filled (e.g. "The Smith Family") keep it in First.
+  const first = c.first || c.last ? c.first : c.name;
+  return `<div class="details editing">
+    <div class="two"><input class="field" id="eFirst" placeholder="First name" value="${esc(first)}"><input class="field" id="eLast" placeholder="Last name" value="${esc(c.last)}"></div>
+    <textarea class="field" id="eStreet" rows="2" placeholder="Street address, or paste the whole address">${esc(a.street)}</textarea>
+    <div class="two"><input class="field" id="eCity" placeholder="City" value="${esc(a.city)}"><input class="field" id="eRegion" placeholder="State" value="${esc(a.region)}"></div>
+    <div class="two"><input class="field" id="ePostal" placeholder="ZIP" value="${esc(a.postal)}"><input class="field" id="eCountry" placeholder="Country (optional)" value="${esc(a.country)}"></div>
+    <div class="actions">
+      <button class="btn primary" data-act="save-addr">Save to Google Contacts</button>
+      <button class="btn" data-act="cancel-edit">Cancel</button>
+    </div>
+  </div>`;
+}
+
+async function saveContact(c, btn) {
+  const v = (id) => $(id).value.trim();
+  const a = c.addr || {};
+  const d = { first: v('eFirst'), last: v('eLast'), street: v('eStreet'), city: v('eCity'), region: v('eRegion'), postal: v('ePostal'), country: v('eCountry') };
+  if (!d.first && !d.last) { toast('Enter a name', true); return; }
+  d.addressChanged = d.street !== (a.street || '') || d.city !== (a.city || '') || d.region !== (a.region || '') ||
+    d.postal !== (a.postal || '') || d.country !== (a.country || '');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const res = await call('apiUpdateContact', c.id, d);
+    Object.assign(c, { name: res.name, first: res.first, last: res.last, sort: res.sort, address: res.address, addr: res.addr });
+    S.editing = null; render();
+    toast('Saved to Google Contacts');
+  } catch (e) { btn.disabled = false; btn.textContent = 'Save to Google Contacts'; fail(e); }
+}
+
+// ---------- split a pasted address ----------
+const SUFFIX = /\b(st|street|ave|avenue|rd|road|dr|drive|ln|lane|ct|court|blvd|boulevard|way|pl|place|cir|circle|pkwy|parkway|hwy|highway|ter|terrace|trl|trail|loop|sq|square|pike|row|run|path|walk|xing|crossing)\.?(\s+(apt|unit|ste|suite|lot|bldg|#)\.?\s*#?\s*[\w-]+)?(?=[\s,]|$)/gi;
+
+function splitAddress(text) {
+  let t = String(text || '').replace(/\r/g, '').trim();
+  const cm = t.match(/[,\s]+(USA|U\.S\.A\.?|U\.S\.?|US|United States( of America)?)\.?\s*$/i);
+  if (cm) t = t.slice(0, cm.index);
+  // "... IL 62701" or "..., Illinois 62701"
+  const m = t.match(/[,\s]+([A-Za-z]{2})\.?[,\s]+(\d{5}(?:-\d{4})?)\s*$/) ||
+            t.match(/,\s*([A-Za-z][A-Za-z .]*?)\.?[,\s]+(\d{5}(?:-\d{4})?)\s*$/);
+  if (!m) return null;
+  const region = m[1].length === 2 ? m[1].toUpperCase() : m[1].trim();
+  const postal = m[2];
+  const rest = t.slice(0, m.index).trim().replace(/,\s*$/, '');
+  let street = rest, city = '';
+  const lines = rest.split('\n').map((x) => x.trim().replace(/,\s*$/, '')).filter(Boolean);
+  if (lines.length > 1 && !lines[lines.length - 1].includes(',')) {
+    city = lines.pop(); street = lines.join('\n');
+  } else if (rest.includes(',')) {
+    const parts = rest.split(/,|\n/).map((x) => x.trim()).filter(Boolean);
+    city = parts.pop(); street = parts.join(', ');
+  } else {
+    let last = null;
+    for (const x of rest.matchAll(SUFFIX)) last = x;
+    if (last) { const end = last.index + last[0].length; street = rest.slice(0, end).trim(); city = rest.slice(end).trim(); }
+  }
+  return { street, city, region, postal };
+}
+
+document.addEventListener('input', (e) => {
+  const id = e.target.id;
+  if (id !== 'eStreet' && id !== 'nStreet') return;
+  const a = splitAddress(e.target.value);
+  if (!a) return;
+  const p = id[0];
+  e.target.value = a.street;
+  $(p + 'City').value = a.city;
+  $(p + 'Region').value = a.region;
+  $(p + 'Postal').value = a.postal;
+  toast('Split the address into the boxes. Check it, then save.');
+});
+
+function footHtml() {
+  return `<div class="foot">Synced with the “${esc(S.data.label)}” label in Google Contacts</div>`;
+}
+
+function renderStats(k) {
+  const d = S.data;
+  // Use live numbers for the year on screen, since checkmarks change them.
+  const live = { year: d.year, onList: k.onList, sent: k.sent, received: k.received };
+  const hist = d.history.some((h) => h.year === d.year)
+    ? d.history.map((h) => (h.year === d.year ? live : h))
+    : [live].concat(d.history).sort((a, b) => b.year - a.year);
+  const max = Math.max(1, ...hist.map((h) => h.onList));
+  $('main').innerHTML = `<div class="stats">
+    <h2>${d.year}</h2>
+    <div class="tiles">
+      <div class="tile"><div class="v">${k.sent}</div><div class="k">cards sent</div></div>
+      <div class="tile"><div class="v">${k.todo}</div><div class="k">still to send</div></div>
+      <div class="tile"><div class="v">${k.received}</div><div class="k">cards received</div></div>
+      <div class="tile"><div class="v">${k.onList}</div><div class="k">on the list${k.skipped ? ` (${k.skipped} skipped)` : ''}</div></div>
+    </div>
+    <h2>Year by year</h2>
+    <div class="hist">${hist.map((h) => `
+      <div class="hrow">
+        <strong>${h.year}</strong>
+        <div class="bar" style="width:${Math.max(8, Math.round((h.onList / max) * 100))}%"><div style="width:${h.onList ? Math.round((h.sent / h.onList) * 100) : 0}%"></div></div>
+        <span class="num">${h.sent}/${h.onList} sent${h.received ? `<br>${h.received} received` : ''}</span>
+      </div>`).join('')}
+    </div>
+    <div class="foot">Full history lives in <a href="${esc(d.sheetUrl)}" target="_blank">this Google Sheet</a>.</div>
+  </div>`;
+}
+
+// ---------- actions ----------
+async function setStatus(c, field) {
+  const val = !c[field];
+  c[field] = val;
+  render();
+  try {
+    await call('apiSetStatus', S.data.year, c.id, field, val, c.name, c.address);
+    if (field === 'sent' && val) {
+      const k = counts();
+      if (k.todo === 0 && k.onList) toast('🎉 That’s every card!');
+    }
+  } catch (e) { c[field] = !val; render(); fail(e); }
+}
+
+async function removeContact(c) {
+  if (S.armed !== c.id) { S.armed = c.id; render(); setTimeout(() => { if (S.armed === c.id) { S.armed = null; render(); } }, 4000); return; }
+  S.armed = null;
+  const before = S.data.contacts;
+  S.data.contacts = before.filter((x) => x.id !== c.id);
+  render();
+  try { await call('apiRemove', c.id); toast(c.name + ' removed from the list (contact kept)'); }
+  catch (e) { S.data.contacts = before; render(); fail(e); }
+}
+
+$('main').addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const li = el.closest('.item');
+  const c = li && S.data.contacts.find((x) => x.id === li.dataset.id);
+  if (!c) return;
+  const act = el.dataset.act;
+  if (act === 'open') { S.open[c.id] = !S.open[c.id]; if (S.editing === c.id) S.editing = null; render(); }
+  else if (act === 'edit') { S.editing = c.id; render(); }
+  else if (act === 'cancel-edit') { S.editing = null; render(); }
+  else if (act === 'save-addr') saveContact(c, el);
+  else if (act === 'remove') removeContact(c);
+  else setStatus(c, act);
+});
+$('tabs').addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-filter]');
+  if (t) { S.filter = t.dataset.filter; render(); }
+});
+$('search').addEventListener('input', (ev) => { S.q = ev.target.value; render(); });
+$('year').addEventListener('change', (ev) => { S.year = Number(ev.target.value); S.open = {}; $('main').innerHTML = '<div class="loading">Loading…</div>'; load(false); });
+$('viewBtn').addEventListener('click', () => { S.view = S.view === 'list' ? 'stats' : 'list'; render(); });
+$('refreshBtn').addEventListener('click', () => load(true));
+$('addBtn').addEventListener('click', () => openAdd('find'));
+
+// ---------- add sheet ----------
+let searchTimer = null;
+function openAdd(mode) {
+  $('sheetHost').innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet">
+    <h3>Add to the list <button type="button" class="btn" id="closeSheet" data-close>Close</button></h3>
+    <div class="seg">
+      <button data-mode="find" class="${mode === 'find' ? 'on' : ''}">From my contacts</button>
+      <button data-mode="new" class="${mode === 'new' ? 'on' : ''}">New contact</button>
+    </div>
+    ${mode === 'find' ? `
+      <input class="field" id="findQ" type="search" placeholder="Type a name…" autocomplete="off">
+      <div id="findResults"><div class="meta" style="color:var(--muted);font-size:14px">Search everyone in Google Contacts.</div></div>
+      <button type="button" class="btn cancel" data-close>Cancel</button>
+    ` : `
+      <div class="two"><input class="field" id="nFirst" placeholder="First name"><input class="field" id="nLast" placeholder="Last name"></div>
+      <textarea class="field" id="nStreet" rows="2" placeholder="Street address, or paste the whole address"></textarea>
+      <div class="two"><input class="field" id="nCity" placeholder="City"><input class="field" id="nRegion" placeholder="State"></div>
+      <input class="field" id="nPostal" placeholder="ZIP" inputmode="numeric">
+      <button class="btn primary" id="nSave" style="width:100%;padding:11px">Create contact and add</button>
+      <div style="color:var(--muted);font-size:13px;margin-top:8px">This creates a new contact in Google Contacts with the “${esc(S.data.label)}” label.</div>
+      <button type="button" class="btn cancel" data-close>Cancel</button>
+    `}
+  </div></div>`;
+  document.querySelectorAll('.seg button').forEach((b) => b.onclick = () => openAdd(b.dataset.mode));
+  if (mode === 'find') {
+    const input = $('findQ');
+    input.oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => runSearch(input.value), 350); };
+  } else {
+    $('nSave').onclick = createNew;
+  }
+}
+function closeAdd() {
+  clearTimeout(searchTimer);
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  $('sheetHost').innerHTML = '';
+}
+// Close on Close/Cancel, or a tap on the dimmed area. pointerup as well as click,
+// because on Android the first tap can get swallowed while the keyboard closes.
+['click', 'pointerup'].forEach((type) => $('sheetHost').addEventListener(type, (e) => {
+  if (e.target.closest('[data-close]') || e.target.id === 'sheetBg') { e.preventDefault(); closeAdd(); }
+}));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('sheetHost').firstChild) closeAdd(); });
+
+let lastResults = [];
+async function runSearch(q) {
+  const box = $('findResults');
+  if (!box) return;
+  if (!q.trim()) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="loading" style="padding:20px">Searching…</div>';
+  try {
+    lastResults = await call('apiSearch', q);
+    if (!$('findResults')) return;
+    box.innerHTML = lastResults.length ? lastResults.map((c, i) => `
+      <div class="result"><div class="info"><div class="name">${esc(c.name)}</div><div class="sub">${esc(town(c.address) || 'No address')}</div></div>
+      <button class="btn primary" data-i="${i}">Add</button></div>`).join('')
+      : '<div class="empty" style="padding:20px">No one found who isn’t already on the list.</div>';
+    box.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => addExisting(lastResults[b.dataset.i], b));
+  } catch (e) { fail(e); }
+}
+
+async function addExisting(c, btn) {
+  btn.disabled = true; btn.textContent = 'Adding…';
+  try {
+    await call('apiAddExisting', c.id);
+    btn.textContent = 'Added ✓';
+    toast(c.name + ' added');
+    load(false);
+  } catch (e) { btn.disabled = false; btn.textContent = 'Add'; fail(e); }
+}
+
+async function createNew() {
+  const v = (id) => $(id).value.trim();
+  const d = { first: v('nFirst'), last: v('nLast'), street: v('nStreet'), city: v('nCity'), region: v('nRegion'), postal: v('nPostal') };
+  if (!d.first && !d.last) { toast('Enter a name', true); return; }
+  const btn = $('nSave');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await call('apiCreateContact', d);
+    closeAdd();
+    toast(((d.first + ' ' + d.last).trim()) + ' added');
+    load(false);
+  } catch (e) { btn.disabled = false; btn.textContent = 'Create contact and add'; fail(e); }
+}
+
+load(false);
+</script>
+</body>
+</html>

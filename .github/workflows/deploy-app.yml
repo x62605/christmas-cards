@@ -1,0 +1,27 @@
+name: Deploy to Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/deploy.sh', '.github/workflows/deploy-app.yml']
+  workflow_dispatch:
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push code and update the web app
+        env:
+          # Google's public clasp sign-in app (not secret; it ships inside clasp)
+          GOOGLE_CLIENT_ID: 1072944905499-vm2v2i5dvn0a0d2o4ca36i1vge8cvbn0.apps.googleusercontent.com
+          GOOGLE_CLIENT_SECRET: v6V3fKV_zWU7iw1DrpO1rknX
+          # The only real secret: Caleb's saved Google sign-in
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          # Which script and which web app deployment to update (not secret)
+          SCRIPT_ID: 1y9i1M2JzI3g6RgcT-ROYHYbuGZ8fXctNVxHKC8PWsHVCLhLj_Zaeb5E1
+          DEPLOYMENT_ID: AKfycbyONgpm9yVwiUdL5ht6Rt19rmli_181AKGLi91N49tUeT1NsDMU84qxUdq8KwbcY-gT
+          DEPLOY_DESC: ${{ github.event.head_commit.message || 'Manual deploy' }}
+        run: ./.github/deploy.sh
